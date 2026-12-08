@@ -20,6 +20,7 @@ sources:
       expect: xml
       min_items: 5
       stale_after_hours: 72     # RBI posts every working day; long weekends ~3 days
+      max_consecutive_errors: 8   # rbi.org.in 418s GitHub runners in bursts; alert only past ~2 h
 
   - id: rbi_notif
     label: RBI
@@ -36,6 +37,7 @@ sources:
       expect: xml
       min_items: 5
       stale_after_hours: 168
+      max_consecutive_errors: 8   # rbi.org.in 418s GitHub runners in bursts; alert only past ~2 h
 
   - id: fomc
     label: FED

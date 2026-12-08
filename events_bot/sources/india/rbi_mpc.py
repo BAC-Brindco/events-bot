@@ -19,7 +19,7 @@ import feedparser
 import structlog
 from selectolax.parser import HTMLParser
 
-from ...core.fetch import FetchError
+from ...core.fetch import BROWSER_HEADERS, FetchError
 from ...core.models import ScheduledEvent
 from ...core.registry import SourceAdapter
 from ...core.timeutil import IST, utcnow
@@ -132,10 +132,13 @@ def governor_pdf_url(page: bytes) -> str | None:
 
 class RbiMpc(SourceAdapter):
     doc_type = "rbi_mpc"
+    impersonate = True              # rbi.org.in 418s GitHub runners (see india.rbi.RbiRss)
+    fetch_headers = BROWSER_HEADERS
 
     def _index(self) -> bytes:
         return self.ctx.fetcher.get(self.cfg.urls["index"], source_id=self.cfg.id, doc_type="rbi_mpc:index",
-                                    expect="html", conditional=False).content
+                                    expect="html", conditional=False,
+                                    headers=self.fetch_headers, impersonate=self.impersonate).content
 
     def calendar(self) -> list[ScheduledEvent]:
         content = self._index()
@@ -163,7 +166,8 @@ class RbiMpc(SourceAdapter):
     def _page(self, prid: int) -> bytes | None:
         try:
             b = self.ctx.fetcher.get(PR_PAGE.format(prid), source_id=self.cfg.id, doc_type="rbi_mpc:page",
-                                     expect="html", conditional=False).content
+                                     expect="html", conditional=False,
+                                     headers=self.fetch_headers, impersonate=self.impersonate).content
         except FetchError as e:
             if e.kind == "http" and e.status == 404:
                 return None
@@ -175,7 +179,9 @@ class RbiMpc(SourceAdapter):
         if all(k in found for k in ("resolution_prid", "governor_prid", "sdrp_prid")):
             return found
         fp = feedparser.parse(self.ctx.fetcher.get(self.cfg.urls["press_releases"], source_id=self.cfg.id,
-                                                   doc_type="rbi_mpc:rss", expect="xml", conditional=False).content)
+                                                   doc_type="rbi_mpc:rss", expect="xml", conditional=False,
+                                                   headers=self.fetch_headers,
+                                                   impersonate=self.impersonate).content)
         max_prid = 0
         for e in fp.entries:
             m = re.search(r"prid=(\d+)", e.get("link", ""), re.I)

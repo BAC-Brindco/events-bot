@@ -33,6 +33,9 @@ class SourceAdapter:
     """Base for every source. Override what the source supports."""
 
     doc_type: ClassVar[str] = "feed"
+    # Fetch options for every request the default poll makes; WAF-fronted hosts set both.
+    impersonate: ClassVar[bool] = False
+    fetch_headers: ClassVar[dict | None] = None
 
     def __init__(self, cfg: SourceConfig, ctx: Context):
         self.cfg, self.ctx = cfg, ctx
@@ -43,7 +46,8 @@ class SourceAdapter:
         items: list[RawItem] = []
         for name, url in self.cfg.urls.items():
             res = self.ctx.fetcher.get(url, source_id=self.cfg.id, doc_type=f"{self.doc_type}:{name}",
-                                       expect=self.cfg.health_rules.expect)
+                                       expect=self.cfg.health_rules.expect,
+                                       headers=self.fetch_headers, impersonate=self.impersonate)
             if res.not_modified:
                 continue
             items += self.parse(res, name)

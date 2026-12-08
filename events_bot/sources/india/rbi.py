@@ -24,7 +24,7 @@ from datetime import datetime, time
 import feedparser
 from selectolax.parser import HTMLParser
 
-from ...core.fetch import FetchError
+from ...core.fetch import BROWSER_HEADERS, FetchError
 from ...core.models import FetchResult, RawItem
 from ...core.registry import SourceAdapter
 from ...core.timeutil import IST, parse_rbi_pubdate
@@ -85,6 +85,9 @@ def parse_page(content: bytes) -> dict | None:
 
 class RbiRss(SourceAdapter):
     doc_type = "rss"
+    # rbi.org.in answers HTTP 418 to GitHub runners in bursts (Dec 2026): look like Chrome.
+    impersonate = True
+    fetch_headers = BROWSER_HEADERS
 
     def parse(self, res: FetchResult, url_name: str) -> list[RawItem]:
         fp = feedparser.parse(res.content)
@@ -142,7 +145,8 @@ class RbiRss(SourceAdapter):
             for n in missing:
                 url = PAGES[kind].format(n)
                 res = self.ctx.fetcher.get(url, source_id=self.cfg.id, doc_type=f"rbi:{kind}_page",
-                                           expect="html", conditional=False)
+                                           expect="html", conditional=False,
+                                           headers=self.fetch_headers, impersonate=self.impersonate)
                 p = parse_page(res.content)
                 if p is None:
                     continue
