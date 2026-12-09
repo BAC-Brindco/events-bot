@@ -90,6 +90,10 @@ HOST_INTERMEDIATES = {
     # 14 and 17 Oct). The file holds EM DV TLS CA - G2A-1 and the cross-signed emSign Root TLS CA - G1, which
     # certifi lacks, so a leaf-only handshake still chains to emSign Root CA - G1.
     "internal.imd.gov.in": "emsign_dv_tls_ca_g2a1.pem",
+    # OEA serves its leaf only (issuer Let's Encrypt YR1). The file holds YR1 and ISRG Root YR cross-signed
+    # by ISRG Root X1 (letsencrypt.org/certs/gen-y/), since certifi 2026.07 lacks Root YR. Failing on every
+    # tick since launch (CERTIFICATE_VERIFY_FAILED). If OEA renews onto YR2+, add that intermediate here.
+    "eaindustry.nic.in": "letsencrypt_yr1_root_yr_by_x1.pem",
 }
 
 
